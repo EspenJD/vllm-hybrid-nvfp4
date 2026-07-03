@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vllm-hybrid-nvfp4"
+version = "0.1.0"
+description = "M-dispatch NVFP4 linear kernel for vLLM: Marlin W4A16 decode + CUTLASS W4A4 prefill (sm_120)"
+requires-python = ">=3.10"
+
+[project.entry-points."vllm.general_plugins"]
+hybrid_nvfp4 = "vllm_hybrid_nvfp4:register"
+
+[tool.setuptools.packages.find]
+include = ["vllm_hybrid_nvfp4*"]
