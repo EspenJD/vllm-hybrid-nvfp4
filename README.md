@@ -4,6 +4,29 @@ M-dispatch NVFP4 linear kernel for vLLM on sm_120 (RTX PRO 6000 Blackwell):
 **Marlin W4A16** for decode-sized batches (M < 128 tokens), **CUTLASS W4A4**
 (native FP4 tensor cores) for prefill.
 
+## Results
+
+![Prefill throughput before/after](docs/prefill_prompt_processing.png)
+
+Same GPU, same checkpoint, same vLLM build — the only change is routing
+prefill-sized batches to the native-FP4 CUTLASS kernel instead of Marlin
+dequant. Decode is unchanged (69-70 tok/s bs=1); the M-dispatch keeps Marlin
+for small batches where it is 4x faster.
+
+| Prompt | stock (Marlin) | hybrid plugin | speedup |
+|---|---|---|---|
+| 16k | ~5,700\* | **11,201 tok/s** | ~2.0x |
+| 32k | 4,987 | **9,704 tok/s** | +95% |
+
+\*interpolated between measured 6,009 @8k and 4,987 @32k.
+
+Why a hybrid: the two stock NVFP4 kernels cross over around M=128 tokens on
+sm_120 — neither wins both phases:
+
+![Marlin vs CUTLASS crossover](docs/gemm_crossover.png)
+
+![Stacked results](docs/prefill_before_after.png)
+
 ## Why
 
 Measured on Qwen3.6-27B MLP shapes (gate_up 34816x5120, down 5120x17408):
